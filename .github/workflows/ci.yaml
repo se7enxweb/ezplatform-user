@@ -59,10 +59,11 @@ jobs:
           composer create-project --no-install --no-scripts --no-progress "se7enxweb/exponential-platform-legacy:~3.3.0" project
           cd project
           composer config repositories.package "$PACKAGE"
+          composer require --dev --no-update 'matthiasnoback/symfony-dependency-injection-test:^4.3'
           composer update --no-scripts --no-progress
           composer show se7enxweb/ezplatform-user | grep -F '2.3.9999'
 
       - name: Run the unit tests
         if: matrix.tests
         working-directory: project
-        run: vendor/bin/phpunit --no-configuration --bootstrap ../package/tests/project-bootstrap.php ../package/tests
+        run: composer exec phpunit -- --no-configuration --bootstrap ../package/tests/project-bootstrap.php ../package/tests
