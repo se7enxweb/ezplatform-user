@@ -65,4 +65,4 @@ jobs:
       - name: Run the unit tests
         if: matrix.tests
         working-directory: project
-        run: vendor/bin/phpunit --no-configuration --bootstrap ../package/tests/project-bootstrap.php ../package/tests
+        run: composer exec phpunit -- --no-configuration --bootstrap ../package/tests/project-bootstrap.php ../package/tests
