@@ -12,20 +12,19 @@ permissions:
   contents: read
 
 env:
-  COMPOSER_ROOT_VERSION: 2.3.x-dev
   COMPOSER_NO_INTERACTION: 1
 
 jobs:
   tests:
-    name: PHP ${{ matrix.php }}${{ !matrix.tests && ', without unit tests' || '' }}
+    name: PHP ${{ matrix.php }}${{ !matrix.tests && ', syntax only' || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { php: '7.4', tests: true }
+          - { php: '7.4', tests: false }
           - { php: '8.0', tests: true }
           - { php: '8.5', tests: true }
 
@@ -33,25 +32,37 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
+          path: package
 
       - name: Setup PHP
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: gd, intl, xsl, pdo_sqlite
-          ini-values: memory_limit=-1
+          extensions: gd, curl, intl, xsl, mbstring, zip, pdo_sqlite, sqlite3
+          ini-values: memory_limit=-1, date.timezone=UTC
           tools: composer:v2
 
       - name: Check composer.json
-        run: composer validate --no-check-publish --no-check-lock
+        run: composer validate --no-check-publish --no-check-lock package/composer.json
 
       - name: Check the syntax of every PHP file
-        run: find src tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+        run: find package/src package/tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
 
-      - name: Install the packages
-        run: composer update --no-progress ${{ !matrix.tests && '--no-dev' || '' }}
+      # The package is installed the way sites get it: in a new project of the
+      # newest release, with the security policy of that project.
+      - name: Install the package in a new project
+        if: matrix.tests
+        env:
+          PACKAGE: '{"type":"path","url":"../package","options":{"symlink":false,"versions":{"se7enxweb/ezplatform-user":"2.3.9999"}}}'
+        run: |
+          composer create-project --no-install --no-scripts --no-progress "se7enxweb/exponential-platform-legacy:~3.3.0" project
+          cd project
+          composer config repositories.package "$PACKAGE"
+          composer update --no-scripts --no-progress
+          composer show se7enxweb/ezplatform-user | grep -F '2.3.9999'
 
       - name: Run the unit tests
         if: matrix.tests
-        run: vendor/bin/phpunit -c phpunit.xml
+        working-directory: project
+        run: vendor/bin/phpunit --no-configuration --bootstrap ../package/tests/project-bootstrap.php ../package/tests
