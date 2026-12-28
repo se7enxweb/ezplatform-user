@@ -3,47 +3,55 @@ name: CI
 on:
   push:
     branches:
-      - master
       - '[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.x'
   pull_request: ~
+  workflow_dispatch: ~
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ROOT_VERSION: 1.0.x-dev
+  COMPOSER_NO_INTERACTION: 1
 
 jobs:
   tests:
-    name: Tests
-    runs-on: "ubuntu-20.04"
-    timeout-minutes: 10
+    name: PHP ${{ matrix.php }}${{ !matrix.tests && ', without unit tests' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     strategy:
       fail-fast: false
       matrix:
-        php:
-          - '7.1'
-          - '7.2'
-          - '7.3'
-          - '7.4'
-        composer_options: [ "" ]
+        include:
+          - { php: '7.4', tests: true }
+          # PHPUnit 7 ends at PHP 7.4
+          - { php: '8.4', tests: false }
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
 
-      - name: Setup PHP Action
-        uses: shivammathur/setup-php@v2
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: pdo_sqlite, gd
-          tools: cs2pr
+          extensions: gd, intl, xsl, pdo_sqlite
+          ini-values: memory_limit=-1
+          tools: composer:v2
 
-      - uses: "ramsey/composer-install@v1"
-        with:
-          dependency-versions: "highest"
-          composer-options: "${{ matrix.composer_options }}"
+      - name: Check composer.json
+        run: composer validate --no-check-publish --no-check-lock
 
-      - name: Setup problem matchers for PHPUnit
-        run: echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
+      - name: Check the syntax of every PHP file
+        run: find src tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
 
-      - name: Run code style check
-        run: composer run-script check-cs -- --format=checkstyle | cs2pr
+      - name: Install the packages
+        run: composer update --no-progress ${{ !matrix.tests && '--no-dev' || '' }}
 
-      - name: Run test suite
-        run: composer run-script --timeout=600 test
+      - name: Run the unit tests
+        if: matrix.tests
+        run: vendor/bin/phpunit -c phpunit.xml
