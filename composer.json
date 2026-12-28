@@ -33,6 +33,7 @@
         "symfony/validator": "^5.0",
         "symfony/form": "^5.0",
         "symfony/routing": "^5.0",
+        "se7enxweb/email-validator": "~3.2.7",
         "symfony/swiftmailer-bundle": "^3.4",
         "twig/twig": "^3.0",
         "symfony/security-http": "^5.0"
