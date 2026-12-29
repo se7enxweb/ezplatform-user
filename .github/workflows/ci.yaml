@@ -66,4 +66,7 @@ jobs:
       - name: Run the unit tests
         if: matrix.tests
         working-directory: project
+        env:
+          # Deprecations inside the installed packages are printed; those caused by this package fail the job.
+          SYMFONY_DEPRECATIONS_HELPER: 'max[self]=0&max[direct]=0'
         run: composer exec phpunit -- --no-configuration --bootstrap ../package/tests/project-bootstrap.php ../package/tests
