@@ -10,6 +10,7 @@ on:
 jobs:
     password-format:
         name: "User password format tests"
+        if: github.repository_owner == 'ibexa'
         uses: ibexa/gh-workflows/.github/workflows/browser-tests.yml@main
         with:
             project-edition: 'oss'
@@ -19,6 +20,7 @@ jobs:
             SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     login-providers:
         name: "User login providers tests"
+        if: github.repository_owner == 'ibexa'
         uses: ibexa/gh-workflows/.github/workflows/browser-tests.yml@main
         with:
             project-edition: 'oss'
