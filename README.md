@@ -4,6 +4,8 @@ Repository dedicated to [Ibexa DXP](https://www.ibexa.co/products) and Ibexa Ope
 management.
 
 ## COPYRIGHT
+Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+
 Copyright (C) 1999-2021 Ibexa AS (formerly eZ Systems AS). All rights reserved.
 
 ## LICENSE
